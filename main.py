@@ -19,8 +19,7 @@ Thread(target=run_web, daemon=True).start()
 BOT_TOKEN = os.environ.get("8984459858:AAGvubYdnmIVYkg_0fulewhQPcUpoIu6KjY")
 ADMIN_ID = 7952385899
 ADMIN_USERNAME = "@ASAD_VAI_RT"
-bot = telebot.TeleBot(8984459858:AAGvubYdnmIVYkg_0fulewhQPcUpoIu6KjY)
-
+bot = telebot.TeleBot("8984459858:AAGvubYdnmIVYkg_0fulewhQPcUpoIu6KjY")
 # তোমার পেমেন্ট নাম্বার
 DEFAULT_PAYMENTS = {
     "bkash": "01613014899",
