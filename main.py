@@ -699,38 +699,20 @@ def receive_excel(call):
 @bot.callback_query_handler(func=lambda c: c.data.startswith("buy_"))
 def buy_product(call):
     bot.answer_callback_query(call.id)
-    uid = str(call.from_user.id)
     key = call.data.replace("buy_", "")
     p = data["products"].get(key)
     if not p:
-        bot.send_message(call.message.chat.id, "প্রোডাক্ট পাওয়া যায় নাই।")
+        bot.send_message(call.message.chat.id, "প্রোডাক্ট পাওয়া যায় নাই")
         return
-    u = get_user(uid, call)
-    if u["balance"] < p["price"]:
-        bot.send_message(call.message.chat.id, f"❌ ব্যালেন্স কম!\nদাম: {p['price']} Tk\nতোমার ব্যালেন্স: {u['balance']} Tk\n\nআগে ডিপোজিট করো।")
-        return
-    header, rows = get_stock_rows(key)
-    if not rows:
-        bot.send_message(call.message.chat.id, "❌ স্টক শেষ!")
-        return
-    item = rows[0]
-    wb = Workbook()
-    ws = wb.active
-    if header:
-        ws.append(header)
-    for r in rows[1:]:
-        ws.append(r)
-    wb.save(f"stock_{key}.xlsx")
-    u["balance"] -= p["price"]
-    u["bought"].append(f"{p['name']} - {p['price']} Tk")
-    u["bought_count"] += 1
-    save()
-    if header:
-        txt = f"✅ কেনা হইছে!\n\n📦 {p['name']}\n💰 {p['price']} Tk\n\n" + "\n".join([f"{h}: {v}" for h, v in zip(header, item) if h])
-    else:
-        txt = f"✅ কেনা হইছে!\n\n📦 {p['name']}\n" + "\n".join([str(x) for x in item])
-    bot.send_message(call.message.chat.id, txt)
-    bot.send_message(call.message.chat.id, f"বাকি ব্যালেন্স: {u['balance']} Tk")
+    stock = count_stock(key)
+    markup = types.InlineKeyboardMarkup(row_width=2)
+    for q in [1, 5, 10, 20, 50]:
+        markup.add(types.InlineKeyboardButton(f"{q} পিস - {p['price']*q} Tk", callback_data=f"qty_{key}_{q}"))
+    markup.add(types.InlineKeyboardButton("🔙 ফিরে যান", callback_data="back_menu"))
+    bot.edit_message_text(
+        f"📦 {p['name']}\n💰 দাম: {p['price']} Tk / পিস\n📦 স্টক: {stock} পিস\n\nকত পিস নিবেন?",
+        call.message.chat.id, call.message.message_id, reply_markup=markup
+    )
 
 # একটাই ফটো হ্যান্ডলার - ডিপোজিট স্ক্রিনশট + ব্যানার দুইটাই এখানে
 @bot.message_handler(content_types=['photo'])
