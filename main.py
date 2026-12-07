@@ -837,4 +837,10 @@ def fallback(message):
     bot.send_message(message.chat.id, "মেনু দেখতে /start দাও।")
 
 print("Bot Starting...")
-bot.infinity_polling()
+import time
+while True:
+    try:
+        bot.infinity_polling(timeout=60, long_polling_timeout=60)
+    except Exception as e:
+        print(f"Bot crashed, restarting in 5 sec: {e}")
+        time.sleep(5)
