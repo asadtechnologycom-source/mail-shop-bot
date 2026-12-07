@@ -713,7 +713,65 @@ def buy_product(call):
         f"📦 {p['name']}\n💰 দাম: {p['price']} Tk / পিস\n📦 স্টক: {stock} পিস\n\nকত পিস নিবেন?",
         call.message.chat.id, call.message.message_id, reply_markup=markup
     )
+    
+@bot.callback_query_handler(func=lambda c: c.data.startswith("qty_"))
+def buy_qty(call):
+    bot.answer_callback_query(call.id)
+    try:
+        _, key, qty_str = call.data.split("_")
+        qty = int(qty_str)
+    except:
+        return
+    p = data["products"].get(key)
+    if not p:
+        return
+    uid = str(call.from_user.id)
+    bal = data["users"].get(uid, {}).get("balance", 0)
+    total = p["price"] * qty
+    stock = count_stock(key)
 
+    if stock < qty:
+        bot.send_message(call.message.chat.id, f"❌ স্টক কম আছে! আছে মাত্র {stock} পিস")
+        return
+    if bal < total:
+        bot.send_message(call.message.chat.id, f"❌ ব্যালেন্স কম! লাগবে {total} Tk, আছে {bal} Tk")
+        return
+
+    # টাকা কাটা
+    data["users"][uid]["balance"] -= total
+    save()
+
+    # স্টক থেকে কপি নেওয়া
+    header, rows = get_stock_rows(key)
+    items = []
+    for _ in range(qty):
+        it = get_stock_item(key)
+        if it:
+            items.append(it)
+
+    # 1. কপি মেসেজ হিসেবে পাঠানো
+    text = f"✅ কেনা সম্পন্ন!\n📦 {p['name']} - {qty} পিস\n💰 মোট: {total} Tk\n💳 বাকি ব্যালেন্স: {data['users'][uid]['balance']} Tk\n\n--- আপনার কপি ---\n"
+    for it in items:
+        text += "\n" + " | ".join([str(x) for x in it])
+    bot.send_message(call.message.chat.id, text)
+
+    # 2. এক্সেল ফাইল হিসেবে পাঠানো
+    try:
+        import io
+        from openpyxl import Workbook
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Copies"
+        ws.append(header if header else ["Copy"])
+        for it in items:
+            ws.append(it)
+        bio = io.BytesIO()
+        wb.save(bio)
+        bio.seek(0)
+        bio.name = f"{p['name']}_{qty}pcs.xlsx"
+        bot.send_document(call.message.chat.id, bio, caption=f"📄 {p['name']} - {qty} পিসের এক্সেল ফাইল")
+    except Exception as e:
+        bot.send_message(call.message.chat.id, f"এক্সেল বানাতে সমস্যা: {e}")
 # একটাই ফটো হ্যান্ডলার - ডিপোজিট স্ক্রিনশট + ব্যানার দুইটাই এখানে
 @bot.message_handler(content_types=['photo'])
 def handle_photo(message):
