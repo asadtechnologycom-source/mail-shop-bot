@@ -699,63 +699,64 @@ def receive_excel(call):
 @bot.callback_query_handler(func=lambda c: c.data.startswith("buy_"))
 def buy_product(call):
     bot.answer_callback_query(call.id)
-    key = call.data.replace("buy_", "")
+    key = call.data.replace("buy_", "", 1)
     p = data["products"].get(key)
     if not p:
         bot.send_message(call.message.chat.id, "প্রোডাক্ট পাওয়া যায় নাই")
         return
     stock = count_stock(key)
+    price = float(p["price"])
+    def fmt(x):
+        return ('%.2f' % x).rstrip('0').rstrip('.')
     markup = types.InlineKeyboardMarkup(row_width=2)
     for q in [1, 5, 10, 20, 50]:
-        markup.add(types.InlineKeyboardButton(f"{q} পিস - {p['price']*q} Tk", callback_data=f"qty_{key}_{q}"))
+        markup.add(types.InlineKeyboardButton(f"{q} পিস - {fmt(price*q)} Tk", callback_data=f"qty_{key}_{q}"))
     markup.add(types.InlineKeyboardButton("🔙 ফিরে যান", callback_data="back_menu"))
     bot.edit_message_text(
-        f"📦 {p['name']}\n💰 দাম: {p['price']} Tk / পিস\n📦 স্টক: {stock} পিস\n\nকত পিস নিবেন?",
+        f"📦 {p['name']}\n💰 দাম: {fmt(price)} Tk / পিস\n📦 স্টক: {stock} পিস\n\nকত পিস নিবেন?",
         call.message.chat.id, call.message.message_id, reply_markup=markup
     )
-    
+
 @bot.callback_query_handler(func=lambda c: c.data.startswith("qty_"))
 def buy_qty(call):
-    bot.answer_callback_query(call.id)
+    bot.answer_callback_query(call.id, text="প্রসেস হচ্ছে...")
     try:
-        _, key, qty_str = call.data.split("_")
+        # শেষের _ এর পরেরটা qty, বাকিটা key - key তে _ থাকলেও ভাঙবে না
+        rest = call.data.replace("qty_", "", 1)
+        key, qty_str = rest.rsplit("_", 1)
         qty = int(qty_str)
-    except:
+    except Exception as e:
+        bot.send_message(call.message.chat.id, f"ভুল হয়েছে: {e}")
         return
     p = data["products"].get(key)
     if not p:
+        bot.send_message(call.message.chat.id, "প্রোডাক্ট পাওয়া যায় নাই")
         return
     uid = str(call.from_user.id)
-    bal = data["users"].get(uid, {}).get("balance", 0)
-    total = p["price"] * qty
+    bal = float(data["users"].get(uid, {}).get("balance", 0))
+    price = float(p["price"])
+    total = price * qty
     stock = count_stock(key)
-
+    def fmt(x):
+        return ('%.2f' % x).rstrip('0').rstrip('.')
     if stock < qty:
         bot.send_message(call.message.chat.id, f"❌ স্টক কম আছে! আছে মাত্র {stock} পিস")
         return
     if bal < total:
-        bot.send_message(call.message.chat.id, f"❌ ব্যালেন্স কম! লাগবে {total} Tk, আছে {bal} Tk")
+        bot.send_message(call.message.chat.id, f"❌ ব্যালেন্স কম! লাগবে {fmt(total)} Tk, আছে {fmt(bal)} Tk")
         return
-
-    # টাকা কাটা
-    data["users"][uid]["balance"] -= total
+    data["users"][uid]["balance"] = bal - total
     save()
-
-    # স্টক থেকে কপি নেওয়া
     header, rows = get_stock_rows(key)
     items = []
     for _ in range(qty):
         it = get_stock_item(key)
         if it:
             items.append(it)
-
-    # 1. কপি মেসেজ হিসেবে পাঠানো
-    text = f"✅ কেনা সম্পন্ন!\n📦 {p['name']} - {qty} পিস\n💰 মোট: {total} Tk\n💳 বাকি ব্যালেন্স: {data['users'][uid]['balance']} Tk\n\n--- আপনার কপি ---\n"
+    text = f"✅ কেনা সম্পন্ন!\n📦 {p['name']} - {qty} পিস\n💰 মোট: {fmt(total)} Tk\n💳 বাকি ব্যালেন্স: {fmt(data['users'][uid]['balance'])} Tk\n\n--- আপনার কপি ---\n"
     for it in items:
         text += "\n" + " | ".join([str(x) for x in it])
     bot.send_message(call.message.chat.id, text)
-
-    # 2. এক্সেল ফাইল হিসেবে পাঠানো
     try:
         import io
         from openpyxl import Workbook
