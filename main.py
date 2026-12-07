@@ -36,9 +36,9 @@ def payment_name(key):
         return "💜 Rocket"
     return f"💳 {key.capitalize()}"
 
-DEFAULT_DASH = """╔═══════════════════════╗
+DEFAULT_DASH = """╔═════════════════════╗
 ║ 💎 MAIL SHOP BD 💎 ║
-╚═══════════════════════╝
+╚═════════════════════╝
 👤 Name: {name}
 💌 Username: {username}
 🆔 ID: {uid}
@@ -207,7 +207,7 @@ def show_menu(chat_id, uid, message=None):
         text = dash_template
     markup = types.InlineKeyboardMarkup(row_width=1)
     markup.add(types.InlineKeyboardButton(f"💰 Balance: {bal:.2f} Tk", callback_data="mybal"))
-    markup.add(types.InlineKeyboardButton("💳 ডিপোজিট করো", callback_data="deposit"))
+    markup.add(types.InlineKeyboardButton("💳 ডিপোজিট ", callback_data="deposit"))
     markup.add(types.InlineKeyboardButton("🛒 আমার অর্ডার", callback_data="myorders_btn"))
     for key, p in data["products"].items():
         stock = count_stock(key)
@@ -278,7 +278,7 @@ def deposit_txid_step(message):
     data["temp"][uid]["txid"] = txid
     data["temp"][uid]["step"] = "dep_screenshot"
     save()
-    bot.send_message(message.chat.id, f"✅ TrxID: {txid}\n\n🧾 এখন পেমেন্টের স্ক্রিনশট টা ছবি আকারে পাঠাও।\n\nক্যানসেল করতে /cancel")
+    bot.send_message(message.chat.id, f"✅ TrxID: {txid}\n\n🧾 এখন পেমেন্টের স্ক্রিনশটপাঠাও।\n\nক্যানসেল করতে /cancel")
 
 @bot.callback_query_handler(func=lambda c: c.data.startswith("dep_approve_"))
 def deposit_approve(call):
