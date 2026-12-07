@@ -531,7 +531,7 @@ def prod_price_step(message):
         return
     uid = str(message.from_user.id)
     try:
-        price = int(message.text.strip())
+        price = float(message.text.strip())
     except:
         bot.send_message(message.chat.id, "শুধু সংখ্যা লিখো। যেমন: 50")
         return
