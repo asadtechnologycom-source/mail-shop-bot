@@ -773,6 +773,7 @@ def buy_qty(call):
         bot.send_document(call.message.chat.id, bio, caption=f"📄 {p['name']} - {qty} পিসের এক্সেল ফাইল")
     except Exception as e:
         bot.send_message(call.message.chat.id, f"এক্সেল বানাতে সমস্যা: {e}")
+        bot.send_message(call.message.chat.id, f"এক্সেল বানাতে সমস্যা: {e}")
 # একটাই ফটো হ্যান্ডলার - ডিপোজিট স্ক্রিনশট + ব্যানার দুইটাই এখানে
 @bot.message_handler(content_types=['photo'])
 def handle_photo(message):
